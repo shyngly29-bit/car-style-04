@@ -305,6 +305,30 @@ function shadowTex() {
   return _sh
 }
 
+/* Мягкое пятно света: эллипс (pool) или вытянутый блик-отражение (streak) */
+function glowTex(w: number, h: number, streak: boolean) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const g = c.getContext('2d')!
+  g.save()
+  g.translate(w / 2, streak ? 0 : h * 0.4)
+  g.scale(1, streak ? (h / w) * 2 : (h / w) * 0.95)
+  const r = w / 2
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, r)
+  gr.addColorStop(0, 'rgba(255,255,255,1)')
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.45)')
+  gr.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = gr
+  g.beginPath()
+  g.arc(0, 0, r, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
 /* Лучи фар на полу */
 function HeadBeams() {
   const l = useRef<THREE.SpotLight>(null!)
@@ -314,15 +338,36 @@ function HeadBeams() {
     o.position.set(0, 0, 9)
     return o
   }, [])
+  const mats = useMemo(() => {
+    const mk = (map: THREE.Texture, color: string) =>
+      new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    return { pool: mk(glowTex(256, 512, false), '#dfe8ff'), streak: mk(glowTex(64, 512, true), '#f2f6ff') }
+  }, [])
   useFrame(() => {
     const on = cfg.get().lights ? 1 : 0
-    const i = (S.head * (device.mobile ? 5 : 12) + S.drl * 1.5) * on
+    const i = (S.head * (device.mobile ? 30 : 40) + S.drl * 5) * on
     l.current.intensity = i
     r.current.intensity = i
+    // световые пятна и блики фар на асфальте (аддитивно, видны на любом устройстве)
+    const k = (S.head * 0.9 + S.drl * 0.15) * on * (1 - S.exit)
+    mats.pool.opacity = k * 0.26
+    mats.streak.opacity = k * 0.55
   })
   return (
     <>
       <primitive object={tgt} />
+      {[0.66, -0.66].map((x) => (
+        <group key={x}>
+          <mesh rotation-x={-Math.PI / 2} position={[x * 1.1, 0.02, 4.7]} renderOrder={1}>
+            <planeGeometry args={[2.2, 5.4]} />
+            <primitive object={mats.pool} attach="material" />
+          </mesh>
+          <mesh rotation-x={-Math.PI / 2} position={[x, 0.025, 3.6]} renderOrder={1}>
+            <planeGeometry args={[0.32, 3]} />
+            <primitive object={mats.streak} attach="material" />
+          </mesh>
+        </group>
+      ))}
       <spotLight ref={l} position={[0.66, 0.8, 2.15]} target={tgt} angle={0.42} penumbra={0.7} distance={18} decay={1.6} color="#e6eeff" />
       <spotLight ref={r} position={[-0.66, 0.8, 2.15]} target={tgt} angle={0.42} penumbra={0.7} distance={18} decay={1.6} color="#e6eeff" />
     </>

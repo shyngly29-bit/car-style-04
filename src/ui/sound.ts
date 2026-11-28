@@ -1,52 +1,74 @@
-/* Звук двигателя: файл public/audio/engine.mp3.
-   Браузеры запрещают звук без действия пользователя, поэтому он стартует
-   по кнопке «Войти» на экране загрузки (или по кнопке 🔊). */
-const SRC = `${import.meta.env.BASE_URL}audio/engine.mp3`
-const PLAY_SEC = 12 // сколько секунд звучит до плавного затухания
-const VOL = 0.85
+/* Звук: сначала зажигание/запуск мотора (engine.mp3), затем фоновая песня (music.mp3) по кругу.
+   Браузеры запрещают звук без действия пользователя — старт по кнопке «Кіру / Войти» или 🔊. */
+const BASE = `${import.meta.env.BASE_URL}audio/`
+const ENGINE_MAX_SEC = 8 // если запись мотора длинная — через столько секунд плавно переходим к песне
+const ENGINE_VOL = 0.9
+const MUSIC_VOL = 0.6
 
-let el: HTMLAudioElement | null = null
-let raf = 0
-let stopTimer = 0
+let engine: HTMLAudioElement | null = null
+let music: HTMLAudioElement | null = null
+let timer = 0
+const rafs = new Map<HTMLAudioElement, number>()
 
-function audio() {
-  if (!el) {
-    el = new Audio(SRC)
-    el.preload = 'auto'
+function get() {
+  if (!engine) {
+    engine = new Audio(BASE + 'engine.mp3')
+    engine.preload = 'auto'
   }
-  return el
+  if (!music) {
+    music = new Audio(BASE + 'music.mp3')
+    music.preload = 'metadata'
+    music.loop = true
+  }
+  return { engine, music }
 }
 
 export function preloadEngine() {
-  audio().load()
+  get().engine.load()
 }
 
-function fade(to: number, ms: number, done?: () => void) {
-  const a = audio()
-  cancelAnimationFrame(raf)
+function fade(a: HTMLAudioElement, to: number, ms: number, done?: () => void) {
+  cancelAnimationFrame(rafs.get(a) || 0)
   const from = a.volume
   const t0 = performance.now()
   const step = (t: number) => {
     const k = Math.min(1, (t - t0) / ms)
     a.volume = from + (to - from) * k
-    if (k < 1) raf = requestAnimationFrame(step)
+    if (k < 1) rafs.set(a, requestAnimationFrame(step))
     else done?.()
   }
-  raf = requestAnimationFrame(step)
+  rafs.set(a, requestAnimationFrame(step))
 }
 
-export function engineOn(onEnd?: () => void) {
-  const a = audio()
-  clearTimeout(stopTimer)
-  a.currentTime = 0
-  a.volume = VOL
-  a.play().catch(() => onEnd?.())
-  stopTimer = window.setTimeout(() => engineOff(onEnd), PLAY_SEC * 1000)
-  a.onended = () => onEnd?.()
+function startMusic() {
+  const { engine, music } = get()
+  clearTimeout(timer)
+  if (!engine.paused) fade(engine, 0, 1500, () => engine.pause())
+  music.volume = 0
+  music.play().then(() => fade(music, MUSIC_VOL, 2000)).catch(() => {})
+}
+
+export function engineOn(onFail?: () => void) {
+  const { engine, music } = get()
+  clearTimeout(timer)
+  music.pause()
+  music.load() // начинаем грузить песню, пока звучит мотор
+  engine.currentTime = 0
+  engine.volume = ENGINE_VOL
+  engine.onended = startMusic
+  engine.play()
+    .then(() => { timer = window.setTimeout(startMusic, ENGINE_MAX_SEC * 1000) })
+    .catch(() => { startMusic(); onFail?.() })
 }
 
 export function engineOff(onEnd?: () => void) {
-  clearTimeout(stopTimer)
-  if (!el || el.paused) { onEnd?.(); return }
-  fade(0, 1600, () => { el?.pause(); onEnd?.() })
+  clearTimeout(timer)
+  const { engine, music } = get()
+  engine.onended = null
+  let n = 0
+  const done = () => { if (++n === 2) onEnd?.() }
+  for (const a of [engine, music]) {
+    if (a.paused) done()
+    else fade(a, 0, 1200, () => { a.pause(); done() })
+  }
 }

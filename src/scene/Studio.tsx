@@ -29,7 +29,7 @@ function Floor() {
     return (
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[80, 80]} />
-        <meshStandardMaterial {...t} normalScale={ns} color="#5a5c60" roughness={1} metalness={0} envMapIntensity={0.35} />
+        <meshStandardMaterial {...t} normalScale={ns} color="#ffffff" roughness={0.85} metalness={0} envMapIntensity={0.5} />
       </mesh>
     )
   return (
@@ -39,16 +39,16 @@ function Floor() {
         {...t}
         normalScale={ns}
         resolution={1024}
-        blur={[700, 200]}
-        mixBlur={1}
-        mixStrength={0.55}
-        mixContrast={1}
-        mirror={0.25}
+        blur={[220, 60]}
+        mixBlur={0.6}
+        mixStrength={3}
+        mixContrast={1.1}
+        mirror={0.15}
         depthScale={0}
         distortion={0.15}
         distortionMap={t.roughnessMap}
-        color="#5a5c60"
-        roughness={1}
+        color="#ffffff"
+        roughness={0.9}
         metalness={0}
         envMapIntensity={0.35}
       />
