@@ -95,6 +95,46 @@ function Progress() {
   )
 }
 
+/* ---------- Подсказка скролла в центре: после интро и при бездействии ---------- */
+function ScrollHint() {
+  const introDone = useUI((s) => s.introDone)
+  const mode = useUI((s) => s.mode)
+  const scene = useUI((s) => s.scene)
+  const menu = useUI((s) => s.menuOpen)
+  const focus = useUI((s) => s.focus)
+  const [idle, setIdle] = useState(true)
+  useEffect(() => {
+    let t = 0
+    const wake = () => {
+      setIdle(false)
+      clearTimeout(t)
+      t = window.setTimeout(() => setIdle(true), 7000)
+    }
+    window.addEventListener('scroll', wake, { passive: true })
+    window.addEventListener('wheel', wake, { passive: true })
+    window.addEventListener('touchmove', wake, { passive: true })
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('scroll', wake)
+      window.removeEventListener('wheel', wake)
+      window.removeEventListener('touchmove', wake)
+    }
+  }, [])
+  const show = introDone && idle && mode === 'tour' && scene < 8 && !menu && focus < 0
+  const touch = window.matchMedia('(max-width: 820px)').matches
+  return (
+    <div className={`scroll-hint ${show ? 'show' : ''}`} aria-hidden={!show}>
+      {touch ? (
+        <svg viewBox="0 0 24 40" width="22" height="36" aria-hidden><rect x="6" y="2" width="12" height="20" rx="6" fill="none" stroke="currentColor" strokeWidth="1.5" /><circle className="finger" cx="12" cy="16" r="3" fill="var(--red)" /></svg>
+      ) : (
+        <span className="mouse"><i /></span>
+      )}
+      <span>{touch ? 'Проведите вверх' : 'Листайте вниз'}</span>
+      <b className="chev" />
+    </div>
+  )
+}
+
 /* ---------- Тексты сцен ---------- */
 function Badge({ ok }: { ok: boolean }) {
   return ok ? <span className="badge ok">Услуга студии</span> : <span className="badge demo" title="Услуги нет в профиле Instagram — требует подтверждения студией">Демо · уточняется</span>
@@ -107,7 +147,6 @@ function Copies() {
         <h1 className="intro-logo">CAR STYLE <span>04</span></h1>
         <p className="intro-slogan">Твой автомобиль. Твой стиль.</p>
       </div>
-      <div className="scroll-hint"><span>Листайте</span><i /></div>
 
       <section className="copy left" data-copy="studio">
         <span className="kicker mono">02 · Студия</span>
@@ -299,6 +338,7 @@ export default function Overlay() {
     <div className={`ui s${scene} ${focus >= 0 ? 'focused' : ''}`}>
       <Header />
       <Progress />
+      <ScrollHint />
       <Copies />
       <Configurator />
       <WorkDetail />

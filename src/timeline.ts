@@ -26,7 +26,6 @@ export function playIntro(onDone: () => void) {
     .to(S, { reveal: 1, duration: 2.4 * d, ease: 'power2.inOut' }, 1.9 * d)
     .fromTo('.intro-logo', { autoAlpha: 0, y: 24, letterSpacing: '0.5em' }, { autoAlpha: 1, y: 0, letterSpacing: '0.18em', duration: 1.4 * d, ease: 'power3.out' }, 2.6 * d)
     .fromTo('.intro-slogan', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 1 * d }, 3.3 * d)
-    .fromTo('.scroll-hint', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 * d }, 3.9 * d)
     .fromTo('.chrome', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 * d }, 3.4 * d)
   return tl
 }
@@ -40,7 +39,6 @@ export function buildTimeline(a: CarAnchors) {
 
   // 01 → 02 Въезд в студию
   tl.to('.intro', { autoAlpha: 0, y: -40, duration: 0.4 }, 0.05)
-  tl.to('.scroll-hint', { autoAlpha: 0, duration: 0.2 }, 0.05)
   tl.to(S, { carZ: 0, duration: 1.4, ease: 'power1.inOut' }, 0.2)
   tl.to(S, { leds: 1, env: 1, duration: 1.2, ease: 'none' }, 0.3)
   cam(0.2, 1.6, [4.7, 1.35, 5.6], [0, 0.6, 0], { fov: 34 })
