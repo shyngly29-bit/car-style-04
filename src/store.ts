@@ -43,7 +43,7 @@ export const ui = createStore({
 
 export const cfg = createStore({
   paint: 'gloss-black' as PaintId,
-  tint: 0.7, // 0..1
+  tint: 0.25, // лёгкое заводское затемнение стёкол (тонировку как услугу убрали)
   ambient: '#d71932',
   lights: true,
   compare: false, // «до» — заводское состояние

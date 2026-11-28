@@ -250,7 +250,7 @@ export default function Car({ onAnchors }: { onAnchors: (a: CarAnchors) => void 
     }
 
     // тонировка
-    const tint = (u.mode === 'config' ? c.tint : c.tint * S.tintP) * (1 - stock)
+    const tint = c.tint * (1 - stock)
     parts.glass.opacity = 0.2 + tint * 0.74
     parts.glass.color.setRGB(0.1 * (1 - tint), 0.12 * (1 - tint), 0.14 * (1 - tint))
     parts.windshield.opacity = 0.14 + tint * 0.22
@@ -350,7 +350,7 @@ function HeadBeams() {
     r.current.intensity = i
     // световые пятна и блики фар на асфальте (аддитивно, видны на любом устройстве)
     const k = (S.head * 0.9 + S.drl * 0.15) * on * (1 - S.exit)
-    mats.pool.opacity = k * 0.26
+    mats.pool.opacity = k * 0.15
     mats.streak.opacity = k * 0.55
   })
   return (

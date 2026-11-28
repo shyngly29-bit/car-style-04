@@ -183,6 +183,7 @@ a { color: inherit; text-decoration: none }
 .cfg-row h4, .cfg h4 { font-size: 12px; color: var(--mute); font-weight: 500; margin-bottom: 8px }
 .cfg .range { margin-top: 14px }
 .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 12px }
+.toggles.one { grid-template-columns: 1fr }
 .toggles button { padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,.12); color: var(--mute) }
 .toggles button.on { color: var(--text); border-color: rgba(215,25,50,.6); background: rgba(215,25,50,.12) }
 .cfg .hint { font-size: 11px; color: var(--mute); text-align: center; margin-top: 10px }
@@ -204,6 +205,13 @@ a { color: inherit; text-decoration: none }
 .work .tag { display: inline-block; font-size: 12px; color: var(--silver); border: 1px solid rgba(173,181,191,.3); padding: 4px 10px; border-radius: 99px; margin-bottom: 12px }
 .work p { color: var(--mute); font-size: 14px }
 .ba { margin: 16px 0 }
+.bac { position: relative; aspect-ratio: 3 / 4; max-height: 42vh; border-radius: 14px; overflow: hidden; touch-action: pan-y }
+.bac img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
+.bac-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 12px rgba(0,0,0,.6); pointer-events: none }
+.bac-line::after { content: '⇆'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 15px }
+.bac span { position: absolute; top: 10px; font: 600 10px Unbounded; letter-spacing: .14em; padding: 5px 9px; border-radius: 99px; background: rgba(8,9,11,.65); pointer-events: none }
+.bac-l { left: 10px } .bac-r { right: 10px; background: var(--red) !important }
+.bac input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0 }
 .ba-empty { border: 1px dashed rgba(255,255,255,.2); border-radius: 14px; padding: 14px; font-size: 12px; color: var(--mute) }
 .work-nav { display: flex; gap: 8px }
 .work-nav .glass { padding: 10px 16px; font-size: 13px }

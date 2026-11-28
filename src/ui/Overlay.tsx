@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useProgress } from '@react-three/drei'
-import { cfg, ui, useCfg, useUI, setLang, type PaintId } from '../store'
-import { AMBIENTS, CONTACT, MATS, MENU, PAINTS, SCENES, SERVICES, UI, WORKS, waLink, type Tx } from '../content'
+import { cfg, ui, useCfg, useUI, setLang } from '../store'
+import { AMBIENTS, CONTACT, MATS, MENU, SCENES, SERVICES, UI, WORKS, waLink, type Tx } from '../content'
 import { goTo, setScrollLocked } from '../timeline'
-import { choosePaint } from '../scene/paint'
 import { zoomRef } from '../scene/Experience'
 import { engineOff, engineOn, preloadEngine } from './sound'
 
@@ -127,7 +126,7 @@ function Progress() {
           <span>{t(s.label)}</span>
         </button>
       ))}
-      <div className="prog-num mono">{String(scene + 1).padStart(2, '0')}<small>/09</small></div>
+      <div className="prog-num mono">{String(scene + 1).padStart(2, '0')}<small>/{String(SCENES.length).padStart(2, '0')}</small></div>
     </div>
   )
 }
@@ -152,7 +151,7 @@ function ScrollHint() {
     evs.forEach((e) => window.addEventListener(e, wake, { passive: true }))
     return () => { clearTimeout(tm); evs.forEach((e) => window.removeEventListener(e, wake)) }
   }, [])
-  const show = introDone && idle && mode === 'tour' && scene < 8 && !menu && focus < 0
+  const show = introDone && idle && mode === 'tour' && scene < SCENES.length - 1 && !menu && focus < 0
   const touch = window.matchMedia('(max-width: 820px)').matches
   return (
     <div className={`scroll-hint ${show ? 'show' : ''}`} aria-hidden={!show}>
@@ -187,27 +186,11 @@ function Swatches({ label, items, value, onPick }: { label: string; items: { nam
   )
 }
 
-function PaintChips({ compact = false }: { compact?: boolean }) {
-  const t = useT()
-  const paint = useCfg((s) => s.paint)
-  return (
-    <div className={`paints ${compact ? 'compact' : ''}`} role="radiogroup">
-      {(Object.keys(PAINTS) as PaintId[]).map((id) => (
-        <button key={id} role="radio" aria-checked={paint === id} className={paint === id ? 'on' : ''} onClick={() => choosePaint(id)} title={t(PAINTS[id].name)}>
-          <i style={{ background: PAINTS[id].color }} className={id.includes('matte') || id.includes('satin') ? 'matte' : ''} />
-          {!compact && <span>{t(PAINTS[id].name)}</span>}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 function Copies() {
   const t = useT()
   const sv = (id: string) => SERVICES.find((s) => s.id === id)!
   const mat = useCfg((s) => s.mat)
   const amb = useCfg((s) => s.ambient)
-  const tint = useCfg((s) => s.tint)
   return (
     <>
       <div className="intro">
@@ -227,21 +210,6 @@ function Copies() {
         <h2><Html s={t(UI.matsH)} /></h2>
         <p>{t(sv('mats').text)}</p>
         <Swatches label={t(UI.matsColor)} items={MATS} value={mat} onPick={(c) => cfg.set({ mat: c })} />
-      </section>
-
-      <section className="copy right" data-copy="tint">
-        <span className="kicker mono">{t(UI.tintKick)}</span><Badge ok={false} />
-        <h2><Html s={t(UI.tintH)} /></h2>
-        <label className="range">
-          <span>{t(UI.tintLabel)} <b className="mono">{Math.round(tint * 100)}%</b></span>
-          <input type="range" min={0} max={1} step={0.01} value={tint} onChange={(e) => cfg.set({ tint: +e.target.value })} aria-label={t(UI.tintLabel)} />
-        </label>
-      </section>
-
-      <section className="copy left" data-copy="color">
-        <span className="kicker mono">{t(UI.colorKick)}</span><Badge ok={false} />
-        <h2><Html s={t(UI.colorH)} /></h2>
-        <PaintChips />
       </section>
 
       <section className="copy left low" data-copy="interior">
@@ -281,8 +249,6 @@ function Configurator() {
   const send = () => {
     const msg = [
       t(UI.waCfg),
-      `• ${t(UI.body)}: ${t(PAINTS[c.paint].name)}`,
-      `• ${t(UI.tint)}: ${Math.round(c.tint * 100)}%`,
       `• ${t(UI.cabin)}: ${t(AMBIENTS.find((a) => a.c === c.ambient)?.name ?? AMBIENTS[0].name)}`,
       `• ${t(MENU[1].label)}: ${t(MATS.find((m) => m.c === c.mat)?.name ?? MATS[0].name)}`,
       t(UI.waCar),
@@ -299,13 +265,9 @@ function Configurator() {
         {open && (
           <>
             <Swatches label={t(UI.matsOur)} items={MATS} value={c.mat} onPick={(v) => cfg.set({ mat: v })} />
-            <div className="cfg-row"><h4>{t(UI.body)}</h4><PaintChips compact /></div>
-            <label className="range"><span>{t(UI.tint)} <b className="mono">{Math.round(c.tint * 100)}%</b></span>
-              <input type="range" min={0} max={1} step={0.01} value={c.tint} onChange={(e) => cfg.set({ tint: +e.target.value })} /></label>
             <Swatches label={t(UI.cabin)} items={AMBIENTS} value={c.ambient} onPick={(v) => cfg.set({ ambient: v })} />
-            <div className="toggles">
+            <div className="toggles one">
               <button className={c.lights ? 'on' : ''} onClick={() => cfg.set({ lights: !c.lights })}>{t(c.lights ? UI.lightsOn : UI.lightsOff)}</button>
-              <button className={c.compare ? 'on' : ''} onClick={() => cfg.set({ compare: !c.compare })}>{t(c.compare ? UI.showingBefore : UI.compare)}</button>
             </div>
             <button className="btn-red wide" onClick={send}>{t(UI.sendWa)}</button>
           </>
@@ -320,7 +282,24 @@ function Configurator() {
   )
 }
 
-/* ---------- 08 Детали работы ---------- */
+/* ---------- Сравнение «до / после»: шторка ---------- */
+function BeforeAfter({ before, after }: { before: string; after: string }) {
+  const t = useT()
+  const [x, setX] = useState(50)
+  const B = import.meta.env.BASE_URL
+  return (
+    <div className="bac">
+      <img src={B + after} alt={t(UI.after)} />
+      <img src={B + before} alt={t(UI.before)} style={{ clipPath: `inset(0 ${100 - x}% 0 0)` }} />
+      <i className="bac-line" style={{ left: `${x}%` }} />
+      <span className="bac-l">{t(UI.before)}</span>
+      <span className="bac-r">{t(UI.after)}</span>
+      <input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} aria-label={`${t(UI.before)} / ${t(UI.after)}`} />
+    </div>
+  )
+}
+
+/* ---------- 07 Детали работы ---------- */
 function WorkDetail() {
   const t = useT()
   const focus = useUI((s) => s.focus)
@@ -347,7 +326,7 @@ function WorkDetail() {
             <span className="tag">{t(w.tag)}</span>
             <p>{t(w.text)}</p>
             <div className="ba">
-              {w.before ? <img src={w.before} alt="" /> : <div className="ba-empty">{t(UI.noBefore)}</div>}
+              {w.before ? <BeforeAfter before={w.before} after={w.img} /> : <div className="ba-empty">{t(UI.noBefore)}</div>}
             </div>
             <div className="work-nav">
               <button className="glass" onClick={() => ui.set({ focus: (focus + WORKS.length - 1) % WORKS.length })} aria-label="←">←</button>

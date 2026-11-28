@@ -114,7 +114,7 @@ export function StudioEnv() {
 /* Галерея: светящиеся панели по дуге */
 export const PANEL_R = 7.6
 export function panelPose(i: number) {
-  const th = Math.PI + (i - (WORKS.length - 1) / 2) * 0.3
+  const th = Math.PI + (i - (WORKS.length - 1) / 2) * 0.285
   const pos = new THREE.Vector3(PANEL_R * Math.cos(th), 1.95, PANEL_R * Math.sin(th))
   const dir = pos.clone().setY(0).normalize().negate()
   return { pos, rotY: Math.atan2(dir.x, dir.z), view: pos.clone().addScaledVector(dir, 3.1).setY(1.85) }
@@ -129,7 +129,7 @@ function Panel({ i }: { i: number }) {
   const frame = useRef<THREE.MeshBasicMaterial>(null!)
   const hover = useRef(false)
   const aspect = tex.image ? (tex.image as HTMLImageElement).width / (tex.image as HTMLImageElement).height : 0.75
-  const h = 2.9
+  const h = 2.45
   const wd = h * aspect
   useFrame((_, dt) => {
     const u = ui.get()
