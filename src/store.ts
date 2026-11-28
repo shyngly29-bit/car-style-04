@@ -20,7 +20,17 @@ function createStore<T extends object>(init: T) {
 
 export type PaintId = 'gloss-black' | 'matte-black' | 'silver' | 'burgundy' | 'navy' | 'emerald' | 'satin-grey'
 
+function savedLang(): 'kk' | 'ru' {
+  try {
+    const l = localStorage.getItem('cs04-lang')
+    if (l === 'kk' || l === 'ru') return l
+  } catch {}
+  return 'kk'
+}
+
 export const ui = createStore({
+  lang: savedLang(),
+  entered: false, // пользователь нажал «Войти» (нужно для звука)
   loaded: false,
   introDone: false,
   scene: 0, // 0..8 — активная сцена путешествия
@@ -37,7 +47,7 @@ export const cfg = createStore({
   ambient: '#d71932',
   lights: true,
   compare: false, // «до» — заводское состояние
-  mat: '#5a0d16', // цвет поликов (реальный продукт студии)
+  mat: '#5a0d16', // цвет поликов 360 (главный продукт студии)
   seat: '#2a1a14',
 })
 
@@ -63,7 +73,9 @@ export const S = {
   leds: 0, env: 0.03,
   cabin: 0,
   // эффекты
-  film: 0, // защитная плёнка 0..1
+  film: 0, // не используется (плёнка только в салоне)
+  ifilm: 0, // бронеплёнка салона 0..1
+  mats: 0, // акцент на поликах 360
   tintP: 0, // доля тонировки (умножается на cfg.tint)
   wave: 0, // цветовая волна 0..1
   gallery: 0, // свечение панелей
@@ -78,4 +90,10 @@ export const device = {
   weak:
     typeof navigator !== 'undefined' &&
     ((navigator.hardwareConcurrency || 8) <= 4 || ((navigator as any).deviceMemory || 8) <= 3),
+}
+
+export function setLang(l: 'kk' | 'ru') {
+  ui.set({ lang: l })
+  document.documentElement.lang = l
+  try { localStorage.setItem('cs04-lang', l) } catch {}
 }

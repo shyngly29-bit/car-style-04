@@ -86,6 +86,39 @@ function patchPaint(mat: THREE.MeshPhysicalMaterial) {
   mat.needsUpdate = true
 }
 
+/* Бронеплёнка для салона: световая линия проходит по панели слева направо */
+export const ifilmU = { uIFilm: { value: 0 } }
+function patchInteriorFilm(mat: THREE.MeshStandardMaterial) {
+  const prev = mat.onBeforeCompile
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r)
+    Object.assign(sh.uniforms, ifilmU)
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vIPos;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvIPos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vIPos;\nuniform float uIFilm;')
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        float iT = clamp((vIPos.x + 0.95) / 1.9, 0.0, 1.0);
+        float iEdge = uIFilm * 1.2 - 0.1;
+        float iM = 1.0 - smoothstep(iEdge - 0.01, iEdge + 0.01, iT);
+        roughnessFactor = mix(roughnessFactor, max(0.05, roughnessFactor * 0.3), iM);`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float iLine = (1.0 - smoothstep(0.0, 0.012, abs(iT - iEdge))) * step(0.002, uIFilm) * step(uIFilm, 0.998);
+        float iCells = step(0.94, fract(vIPos.x * 14.0)) + step(0.94, fract(vIPos.y * 14.0));
+        float iGlow = iM * exp(-max(iEdge - iT, 0.0) * 18.0) * step(uIFilm, 0.998);
+        totalEmissiveRadiance += vec3(0.7, 0.85, 1.0) * (iLine * 5.0 + iGlow * (0.05 + iCells * 0.3));`,
+      )
+  }
+  mat.customProgramCacheKey = () => 'cs04-ifilm-' + mat.name
+  mat.needsUpdate = true
+}
+
 function plateTexture() {
   const c = document.createElement('canvas')
   c.width = 512
@@ -156,6 +189,7 @@ export default function Car({ onAnchors }: { onAnchors: (a: CarAnchors) => void 
     }
     const accent = mats['Paint 2 Carmine'] as THREE.MeshPhysicalMaterial
     if (accent) { accent.color.set('#0b0c0e'); accent.roughness = 0.3 }
+    for (const k of ['Interior 1', 'Dashboard', 'Interior 2']) if (mats[k]) patchInteriorFilm(mats[k])
     const lic = mats['License']
     if (lic) { lic.map = plateTexture(); lic.needsUpdate = true }
     for (const k of ['Headlight', 'Brakelight', 'Signallight', 'Dashboard']) {
@@ -198,7 +232,8 @@ export default function Car({ onAnchors }: { onAnchors: (a: CarAnchors) => void 
     group.current.position.z = S.carZ
     paintU.uCarZ.value = S.carZ
     paintU.uWave.value = S.wave
-    paintU.uFilm.value = S.film
+    paintU.uFilm.value = 0 // плёнка на кузов не делается — только салон
+    ifilmU.uIFilm.value = S.ifilm
     // «до/после»
     paintU.uStock.value = THREE.MathUtils.damp(paintU.uStock.value, c.compare ? 1 : 0, 6, dt)
     const stock = paintU.uStock.value
@@ -229,7 +264,11 @@ export default function Car({ onAnchors }: { onAnchors: (a: CarAnchors) => void 
 
     // продукты студии: поликы и чехлы
     const fm = parts.mats['Floormat']
-    if (fm) fm.color.lerp(tmpC.set(c.mat), 0.15)
+    if (fm) {
+      fm.color.lerp(tmpC.set(c.mat), 0.15)
+      fm.emissive.set(c.mat)
+      fm.emissiveIntensity = S.mats * 0.45
+    }
     const seat = parts.mats['Interior 3 Carmine']
     if (seat) seat.color.lerp(tmpC.set(c.seat), 0.15)
   })

@@ -43,9 +43,11 @@ export function buildTimeline(a: CarAnchors) {
   tl.to(S, { leds: 1, env: 1, duration: 1.2, ease: 'none' }, 0.3)
   cam(0.2, 1.6, [4.7, 1.35, 5.6], [0, 0.6, 0], { fov: 34 })
 
-  // 03 Защита кузова — капот
-  cam(AT.film - 0.2, 0.9, [1.9, 1.75, 3.9], [0, 0.75, 1.3], { fov: 30 })
-  tl.to(S, { film: 1, duration: 1.1, ease: 'none' }, AT.film + 0.4)
+  // 03 Поликы 360 — главный продукт: дверь открывается, свет на пол салона
+  const side = Math.sign(a.doorL.x) || 1
+  cam(AT.film - 0.2, 0.9, [s.x + side * 2.9, 1.75, s.z - 2.3], [s.x + side * 0.2, 0.28, s.z - 0.35], { fov: 40 })
+  tl.to(S, { door: 1, cabin: 0.9, mats: 1, duration: 0.6 }, AT.film + 0.15)
+  tl.to(S, { door: 0, cabin: 0, mats: 0, duration: 0.45 }, AT.tint - 0.5)
 
   // 04 Тонировка — борт
   cam(AT.tint - 0.3, 1.0, [5.4, 1.15, 0.3], [0, 0.95, -0.1], { fov: 30 })
@@ -60,10 +62,11 @@ export function buildTimeline(a: CarAnchors) {
   tl.to(S, { wave: 1, duration: 1.2, ease: 'none' }, AT.color + 0.2)
 
   // 06 Салон — к двери водителя, дверь открывается, камера внутрь
-  const side = Math.sign(a.doorL.x) || 1
   cam(AT.interior - 0.1, 0.5, [s.x + side * 4.2, s.y + 0.75, s.z - 1.6], [s.x + side * 0.6, s.y, s.z - 0.6], { fov: 36 })
   tl.to(S, { door: 1, duration: 0.5 }, AT.interior + 0.3)
   tl.to(S, { cabin: 1, duration: 0.6 }, AT.interior + 0.5)
+  // бронеплёнка салона — проходит по панели, пока камера внутри
+  tl.to(S, { ifilm: 1, duration: 0.75, ease: 'none' }, AT.interior + 1.2)
   cam(AT.interior + 0.7, 0.4, [s.x + side * 1.35, s.y + 0.3, s.z - 0.75], [s.x, s.y + 0.05, s.z + 0.4], { fov: 48, ease: 'power1.in' })
   cam(AT.interior + 1.1, 0.45, [s.x, s.y + 0.26, s.z - 0.62], [s.x * 0.4, s.y - 0.02, s.z + 1.3], { fov: 58, ease: 'power2.out' })
   // выход из салона тем же путём
