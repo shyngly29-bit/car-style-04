@@ -89,6 +89,8 @@ function patchPaint(mat: THREE.MeshPhysicalMaterial) {
 /* Бронеплёнка для салона: световая линия проходит по панели слева направо */
 export const ifilmU = { uIFilm: { value: 0 } }
 function patchInteriorFilm(mat: THREE.MeshStandardMaterial) {
+  if (mat.userData.ifilm) return // модель кешируется — не патчим дважды
+  mat.userData.ifilm = true
   const prev = mat.onBeforeCompile
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r)

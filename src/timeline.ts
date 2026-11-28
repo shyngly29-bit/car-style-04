@@ -9,9 +9,9 @@ gsap.registerPlugin(ScrollTrigger)
 
 /* Временные метки сцен (условные единицы шкалы) */
 export const AT: Record<string, number> = {
-  home: 0, studio: 0.6, film: 2.0, tint: 3.4, color: 4.8, interior: 6.4, config: 9.4, works: 10.8, final: 12.4,
+  home: 0, film: 2.0, studio: 3.4, tint: 4.8, color: 6.2, interior: 7.8, config: 10.8, works: 12.2, final: 13.8,
 }
-export const END = 14.0
+export const END = 15.4
 
 export let lenis: Lenis | null = null
 let st: ScrollTrigger | null = null
@@ -43,11 +43,14 @@ export function buildTimeline(a: CarAnchors) {
   tl.to(S, { leds: 1, env: 1, duration: 1.2, ease: 'none' }, 0.3)
   cam(0.2, 1.6, [4.7, 1.35, 5.6], [0, 0.6, 0], { fov: 34 })
 
-  // 03 Поликы 360 — главный продукт: дверь открывается, свет на пол салона
+  // 02 Поликы 360 — главный продукт: дверь открывается, свет на пол салона
   const side = Math.sign(a.doorL.x) || 1
   cam(AT.film - 0.2, 0.9, [s.x + side * 2.9, 1.75, s.z - 2.3], [s.x + side * 0.2, 0.28, s.z - 0.35], { fov: 40 })
   tl.to(S, { door: 1, cabin: 0.9, mats: 1, duration: 0.6 }, AT.film + 0.15)
-  tl.to(S, { door: 0, cabin: 0, mats: 0, duration: 0.45 }, AT.tint - 0.5)
+  tl.to(S, { door: 0, cabin: 0, mats: 0, duration: 0.45 }, AT.studio - 0.5)
+
+  // 03 Студия — собственное производство, три четверти спереди
+  cam(AT.studio - 0.2, 0.9, [4.7, 1.35, 5.6], [0, 0.6, 0], { fov: 34 })
 
   // 04 Тонировка — борт
   cam(AT.tint - 0.3, 1.0, [5.4, 1.15, 0.3], [0, 0.95, -0.1], { fov: 30 })
@@ -89,8 +92,8 @@ export function buildTimeline(a: CarAnchors) {
 
   // Тексты сцен
   const ranges: [string, number, number][] = [
-    ['studio', 0.5, AT.film - 0.3],
-    ['film', AT.film, AT.tint - 0.3],
+    ['studio', AT.studio, AT.tint - 0.3],
+    ['film', AT.film, AT.studio - 0.3],
     ['tint', AT.tint, AT.color - 0.3],
     ['color', AT.color, AT.interior - 0.3],
     ['interior', AT.interior + 1.2, AT.config - 0.85],
