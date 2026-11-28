@@ -7,62 +7,50 @@ import { WORKS } from '../content'
 
 const BG = '#08090B'
 
-/* Процедурная «бетонная» карта шероховатости */
-function concreteTex() {
-  // мягкий шум: маленькая карта, растянутая со сглаживанием
-  const small = document.createElement('canvas')
-  small.width = small.height = 96
-  const sg = small.getContext('2d')!
-  const img = sg.createImageData(96, 96)
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = 170 + Math.random() * 60
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = n
-    img.data[i + 3] = 255
-  }
-  sg.putImageData(img, 0, 0)
-  const c = document.createElement('canvas')
-  c.width = c.height = 512
-  const g = c.getContext('2d')!
-  g.imageSmoothingEnabled = true
-  g.drawImage(small, 0, 0, 512, 512)
-  g.globalAlpha = 0.1
-  for (let k = 0; k < 30; k++) {
-    g.fillStyle = Math.random() > 0.5 ? '#fff' : '#000'
-    g.beginPath()
-    g.arc(Math.random() * 512, Math.random() * 512, 30 + Math.random() * 110, 0, 7)
-    g.fill()
-  }
-  const t = new THREE.CanvasTexture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(5, 5)
-  return t
+/* Асфальт: текстура Poly Haven «asphalt_02» (CC0) — цвет, нормали, шероховатость */
+const TEX = `${import.meta.env.BASE_URL}textures/`
+function useAsphalt() {
+  const [map, normalMap, roughnessMap] = useTexture([`${TEX}asphalt_diff.webp`, `${TEX}asphalt_nor_gl.webp`, `${TEX}asphalt_rough.webp`])
+  useMemo(() => {
+    map.colorSpace = THREE.SRGBColorSpace
+    for (const t of [map, normalMap, roughnessMap]) {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping
+      t.repeat.set(26, 26) // ~3 м на тайл
+      t.anisotropy = 8
+    }
+  }, [map, normalMap, roughnessMap])
+  return { map, normalMap, roughnessMap }
 }
 
 function Floor() {
-  const rough = useMemo(concreteTex, [])
+  const t = useAsphalt()
+  const ns = useMemo(() => new THREE.Vector2(1.4, 1.4), [])
   if (device.mobile || device.weak)
     return (
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[80, 80]} />
-        <meshStandardMaterial color="#0b0c0f" roughness={0.75} metalness={0.15} roughnessMap={rough} envMapIntensity={0.3} />
+        <meshStandardMaterial {...t} normalScale={ns} color="#5a5c60" roughness={1} metalness={0} envMapIntensity={0.35} />
       </mesh>
     )
   return (
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry args={[80, 80]} />
       <MeshReflectorMaterial
+        {...t}
+        normalScale={ns}
         resolution={1024}
-        blur={[500, 120]}
+        blur={[700, 200]}
         mixBlur={1}
-        mixStrength={1.8}
-        mixContrast={1.1}
-        mirror={0.6}
+        mixStrength={0.55}
+        mixContrast={1}
+        mirror={0.25}
         depthScale={0}
-        color="#0c0d10"
-        roughness={0.9}
-        roughnessMap={rough}
-        metalness={0.1}
-        envMapIntensity={0.25}
+        distortion={0.15}
+        distortionMap={t.roughnessMap}
+        color="#5a5c60"
+        roughness={1}
+        metalness={0}
+        envMapIntensity={0.35}
       />
     </mesh>
   )
