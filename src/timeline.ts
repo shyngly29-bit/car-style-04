@@ -9,9 +9,9 @@ gsap.registerPlugin(ScrollTrigger)
 
 /* Временные метки сцен (условные единицы шкалы) */
 export const AT: Record<string, number> = {
-  home: 0, film: 2.0, studio: 3.4, interior: 4.8, config: 7.8, works: 9.2, final: 10.8,
+  home: 0, film: 2.0, studio: 3.4, interior: 4.8, works: 7.8, final: 9.4,
 }
-export const END = 12.4
+export const END = 11.0
 
 export let lenis: Lenis | null = null
 let st: ScrollTrigger | null = null
@@ -61,14 +61,13 @@ export function buildTimeline(a: CarAnchors) {
   cam(AT.interior + 0.7, 0.4, [s.x + side * 1.35, s.y + 0.3, s.z - 0.75], [s.x, s.y + 0.05, s.z + 0.4], { fov: 48, ease: 'power1.in' })
   cam(AT.interior + 1.1, 0.45, [s.x, s.y + 0.26, s.z - 0.62], [s.x * 0.4, s.y - 0.02, s.z + 1.3], { fov: 58, ease: 'power2.out' })
   // выход из салона тем же путём
-  cam(AT.config - 0.9, 0.3, [s.x + side * 1.35, s.y + 0.3, s.z - 0.75], [s.x, s.y + 0.05, s.z + 0.4], { fov: 44, ease: 'power1.in' })
-  cam(AT.config - 0.6, 0.4, [5.6, 2.1, 5.9], [0, 0.6, 0], { fov: 34, ease: 'power2.out' })
-  tl.to(S, { door: 0, cabin: 0.35, duration: 0.4 }, AT.config - 0.6)
+  cam(AT.works - 0.9, 0.3, [s.x + side * 1.35, s.y + 0.3, s.z - 0.75], [s.x, s.y + 0.05, s.z + 0.4], { fov: 44, ease: 'power1.in' })
+  tl.to(S, { door: 0, cabin: 0.35, duration: 0.4 }, AT.works - 0.6)
 
   // 07 Конфигуратор — пауза, управление у пользователя (OrbitControls)
 
   // 08 Портфолио — выставочная зона
-  cam(AT.works - 0.2, 0.7, [3.4, 1.65, 0.1], [-6, 1.85, 0], { fov: 40 })
+  cam(AT.works - 0.6, 1.1, [3.4, 1.65, 0.1], [-6, 1.85, 0], { fov: 40 })
   tl.to(S, { gallery: 1, duration: 0.5 }, AT.works)
   tl.to(S, { gallery: 0.15, duration: 0.4 }, AT.final - 0.2)
 
@@ -82,7 +81,7 @@ export function buildTimeline(a: CarAnchors) {
   const ranges: [string, number, number][] = [
     ['studio', AT.studio, AT.interior - 0.3],
     ['film', AT.film, AT.studio - 0.3],
-    ['interior', AT.interior + 1.2, AT.config - 0.85],
+    ['interior', AT.interior + 1.2, AT.works - 0.85],
     ['works', AT.works + 0.3, AT.final - 0.3],
   ]
   for (const [k, a0, a1] of ranges) {
@@ -114,7 +113,7 @@ export function initScroll(tl: gsap.core.Timeline) {
       let idx = 0
       order.forEach((v, i) => { if (t >= v - 0.25) idx = i })
       const id = SCENES[idx].id
-      const mode = id === 'config' && t < AT.works - 0.35 ? 'config' : id === 'works' && t < AT.final - 0.3 ? 'gallery' : 'tour'
+      const mode = id === 'works' && t < AT.final - 0.3 ? 'gallery' : 'tour'
       const cur = ui.get()
       if (cur.scene !== idx || cur.mode !== mode || Math.abs(cur.progress - self.progress) > 0.002)
         ui.set({ scene: idx, mode, progress: self.progress, focus: mode === 'gallery' ? cur.focus : -1 })
@@ -124,7 +123,7 @@ export function initScroll(tl: gsap.core.Timeline) {
 
 export function goTo(id: string) {
   if (!st || !lenis) return
-  const t = AT[id] + (id === 'home' ? 0 : id === 'config' ? 0.6 : id === 'works' ? 0.7 : id === 'final' ? 1.4 : 0.8)
+  const t = AT[id] + (id === 'home' ? 0 : id === 'works' ? 0.7 : id === 'final' ? 1.4 : 0.8)
   const y = st.start + (st.end - st.start) * (t / END)
   ui.set({ menuOpen: false, focus: -1 })
   lenis.scrollTo(y, { duration: device.reduced ? 0 : 2.2, easing: (x: number) => 1 - Math.pow(1 - x, 3) })

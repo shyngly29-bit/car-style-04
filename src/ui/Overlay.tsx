@@ -3,7 +3,6 @@ import { useProgress } from '@react-three/drei'
 import { cfg, ui, useCfg, useUI, setLang } from '../store'
 import { AMBIENTS, CONTACT, MATS, MENU, SCENES, SERVICES, UI, WORKS, waLink, type Tx } from '../content'
 import { goTo, setScrollLocked } from '../timeline'
-import { zoomRef } from '../scene/Experience'
 import { engineOff, engineOn, preloadEngine } from './sound'
 
 /* перевод */
@@ -240,48 +239,6 @@ function Copies() {
   )
 }
 
-/* ---------- 07 Конфигуратор ---------- */
-function Configurator() {
-  const t = useT()
-  const mode = useUI((s) => s.mode)
-  const c = useCfg((s) => s)
-  const [open, setOpen] = useState(!window.matchMedia('(max-width: 820px)').matches)
-  const send = () => {
-    const msg = [
-      t(UI.waCfg),
-      `• ${t(UI.cabin)}: ${t(AMBIENTS.find((a) => a.c === c.ambient)?.name ?? AMBIENTS[0].name)}`,
-      `• ${t(MENU[1].label)}: ${t(MATS.find((m) => m.c === c.mat)?.name ?? MATS[0].name)}`,
-      t(UI.waCar),
-    ].join('\n')
-    window.open(waLink(msg), '_blank')
-  }
-  return (
-    <>
-      <aside className={`cfg glass-panel ${mode === 'config' ? 'show' : ''} ${open ? '' : 'min'}`} aria-hidden={mode !== 'config'}>
-        <div className="cfg-head">
-          <span className="kicker mono">{t(UI.cfgKick)}</span>
-          <button className="link" onClick={() => setOpen(!open)}>{open ? t(UI.collapse) : t(UI.open)}</button>
-        </div>
-        {open && (
-          <>
-            <Swatches label={t(UI.matsOur)} items={MATS} value={c.mat} onPick={(v) => cfg.set({ mat: v })} />
-            <Swatches label={t(UI.cabin)} items={AMBIENTS} value={c.ambient} onPick={(v) => cfg.set({ ambient: v })} />
-            <div className="toggles one">
-              <button className={c.lights ? 'on' : ''} onClick={() => cfg.set({ lights: !c.lights })}>{t(c.lights ? UI.lightsOn : UI.lightsOff)}</button>
-            </div>
-            <button className="btn-red wide" onClick={send}>{t(UI.sendWa)}</button>
-          </>
-        )}
-        <p className="hint">{t(UI.rotate)}</p>
-      </aside>
-      <div className={`zoom ${mode === 'config' ? 'show' : ''}`}>
-        <button className="glass icon" onClick={() => zoomRef.current(0.85)} aria-label={t(UI.zoomIn)}>+</button>
-        <button className="glass icon" onClick={() => zoomRef.current(1.18)} aria-label={t(UI.zoomOut)}>−</button>
-      </div>
-    </>
-  )
-}
-
 /* ---------- Сравнение «до / после»: шторка ---------- */
 function BeforeAfter({ before, after }: { before: string; after: string }) {
   const t = useT()
@@ -349,7 +306,6 @@ export default function Overlay() {
       <Progress />
       <ScrollHint />
       <Copies />
-      <Configurator />
       <WorkDetail />
     </div>
   )
